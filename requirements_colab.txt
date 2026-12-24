@@ -1,0 +1,9 @@
+# Lean dependencies for Google Colab (keeps Colab's preinstalled PyTorch/CUDA/numpy/pandas intact)
+einops>=0.8.0
+wandb>=0.17.0
+pyyaml>=6.0
+PyWavelets>=1.6.0
+
+# Optional (uncomment only if running specific legacy models)
+# reformer-pytorch>=1.4.4
+# local-attention>=1.11.0

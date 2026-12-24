@@ -1,0 +1,33 @@
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+.env
+
+# Datasets, checkpoints, logs, and outputs (stored on Google Drive)
+dataset/
+data/
+checkpoints/
+results/
+test_results/
+wandb/
+*.pth
+*.pt
+*.ckpt
+result_long_term_forecast.txt
+
+# Jupyter & IDE
+.ipynb_checkpoints/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

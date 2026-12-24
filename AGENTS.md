@@ -1,0 +1,66 @@
+# Workspace Rules — Time Series Forecasting Research Framework
+
+This repository is a lean **Long-Term Time Series Forecasting** framework derived from `thuml/Time-Series-Library` (TSLib), optimized for fast idea iteration across **Local (CPU smoke test) → GitHub (`idea/*` branches) → Google Colab (GPU) → Google Drive (5TB data/results/checkpoints) + Weights & Biases (W&B)**.
+
+## Repository Map (Do NOT scan the whole repo)
+
+| Path | Purpose |
+| :--- | :--- |
+| `models/<Name>.py` | Forecasting model classes (auto-discovered by `LazyModelDict` in `exp/exp_basic.py`) |
+| `layers/` | Reusable neural blocks (Attention, Decomposition, Embeddings, etc.) |
+| `configs/baselines/` | Standard YAML configs for baseline models (`DLinear`, `PatchTST`, `iTransformer`) |
+| `configs/ideas/` | YAML configs for new experimental ideas |
+| `scripts/long_term_forecast/` | Original TSLib reference shell scripts |
+| `scripts/ideas/` | Custom shell scripts for new ideas (optional) |
+| `data_provider/` | **FROZEN** — dataset classes (`ETTh1`, `ETTh2`, `ETTm1`, `ETTm2`, `custom`) & DataLoader |
+| `utils/metrics.py` | **FROZEN** — evaluation metrics (`MAE`, `MSE`, `RMSE`, `MAPE`, `MSPE`) |
+| `utils/exp_logger.py` | Structured CSV logger (`results/experiments.csv`) + optional W&B logger |
+| `exp/exp_basic.py` | Base experiment class + `LazyModelDict` auto-registration |
+| `exp/exp_long_term_forecasting.py` | Train/Val/Test loop, AMP, local checkpoints + Drive archive copy |
+| `run.py` | CLI entrypoint for training & evaluation |
+| `tools/smoke_test.py` | Fast local CPU/GPU shape, NaN/Inf, gradient, and parameter check |
+| `tools/run_config.py` | YAML config runner supporting `pred_lens` sweeps and Colab overrides |
+| `tools/compare_results.py` | Prints sorted Markdown comparison table from `results/experiments.csv` |
+| `notebooks/colab_runner.ipynb` | Single reusable Google Colab notebook to run any branch & config |
+| `GUIDE.md` | Step-by-step Vietnamese handbook for the user (Git, Drive datasets, W&B, Colab) |
+
+## Frozen Zone (DO NOT modify on `idea/*` branches)
+To keep all experiments strictly comparable against baselines:
+- `data_provider/` (train/val/test borders, `StandardScaler` fit strictly on train split, time feature encoding)
+- `utils/metrics.py`
+- Default seeding/split conventions in `run.py`
+
+Never touch the Frozen Zone unless the user explicitly asks to upgrade the benchmark pipeline on `main`.
+
+## Editable Zone (for new ideas)
+- `models/<NewModel>.py` — add new architectures here (auto-registered, no need to edit `exp_basic.py`)
+- `layers/` — add reusable blocks here (avoid breaking existing baseline imports)
+- `configs/ideas/<idea_name>.yaml` — experiment configs
+- `scripts/ideas/` — optional helper scripts
+- Only when strictly required (e.g., new CLI hyperparameters or new loss function): `run.py` and `exp/exp_long_term_forecasting.py`
+
+## Model Interface Contract
+Every model file `models/<ModelName>.py` must define `class Model(nn.Module)`:
+- `__init__(self, configs)` reads attributes from `argparse.Namespace` (e.g., `seq_len`, `label_len`, `pred_len`, `enc_in`, `dec_in`, `c_out`, `d_model`, `n_heads`, `e_layers`, `d_layers`, `d_ff`, `dropout`, `moving_avg`, `patch_len`, `use_norm`).
+- `forward(self, x_enc, x_mark_enc, x_dec, x_mark_dec, mask=None)`:
+  - `x_enc`: `[B, seq_len, enc_in]`
+  - `x_mark_enc`: `[B, seq_len, T_mark]` (typically `4` for hourly/daily `timeF`)
+  - `x_dec`: `[B, label_len + pred_len, dec_in]` (future `pred_len` filled with zeros)
+  - `x_mark_dec`: `[B, label_len + pred_len, T_mark]`
+  - Return: `[B, pred_len, c_out]` (or last `pred_len` steps along dim=1)
+- No manual registration needed: `LazyModelDict` imports `models/<ModelName>.py` when `--model <ModelName>` is passed.
+
+## Mandatory Verification Before Finishing Model Changes
+Always run the local smoke test (prefer `.venv\Scripts\python.exe` if present):
+```powershell
+.venv\Scripts\python.exe tools\smoke_test.py --model <ModelName>
+```
+Do not ask the user to push to GitHub or run on Colab until the smoke test prints `PASS`.
+
+## Available Workspace Skills
+- `.agents/skills/new-idea/SKILL.md` — creating a new idea branch, model, config, and smoke test
+- `.agents/skills/run-and-compare/SKILL.md` — running on Colab, W&B, Drive checkpoints, comparing `experiments.csv`
+- `.agents/skills/git-colab-workflow/SKILL.md` — step-by-step Git/GitHub/Colab/W&B guide for the user
+
+## User Communication Rule
+The user is less experienced with Git/GitHub commands and dislikes ambiguity. When finishing an implementation or proposing next actions, ALWAYS provide exact, numbered, copy-pasteable commands (Git branch/commit/push and Colab cell settings).
