@@ -44,6 +44,7 @@ class Model(nn.Module):
 
         self.prec_mode = str(getattr(configs, 'prec_mode', 'pure_nll'))
         self.prec_band_k = int(getattr(configs, 'prec_band_k', 2))
+        self.prec_lags = getattr(configs, 'prec_lags', None)
         self.prec_lambda = float(getattr(configs, 'prec_lambda', 0.2))
         self.prec_gamma = float(getattr(configs, 'prec_gamma', 0.5))
         self.prec_warmup = int(getattr(configs, 'prec_warmup', 2))
@@ -56,6 +57,7 @@ class Model(nn.Module):
             band_k=self.prec_band_k,
             d_prec=d_prec,
             dropout=dropout,
+            lags=self.prec_lags,
         )
         self._last_prec_params = None
         self._last_stats = None
@@ -114,6 +116,7 @@ class Model(nn.Module):
             prec_gamma=self.prec_gamma,
             prec_warmup=self.prec_warmup,
             prec_mode=self.prec_mode,
+            lags=self.prec_head.lags,
         )
         self._last_stats = stats
         return loss

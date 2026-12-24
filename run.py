@@ -111,6 +111,8 @@ if __name__ == '__main__':
                         choices=['pure_nll', 'mse_nll', 'decoupled'],
                         help='banded precision loss mode: pure_nll, mse_nll, or decoupled')
     parser.add_argument('--prec_band_k', type=int, default=2, help='banded precision off-diagonal width K')
+    parser.add_argument('--prec_lags', type=int, nargs='+', default=None,
+                        help='optional explicit sparse lag offsets for banded precision, e.g. 1 2 24')
     parser.add_argument('--prec_lambda', type=float, default=0.2, help='weight for decoupled Mahalanobis term')
     parser.add_argument('--prec_gamma', type=float, default=0.5, help='regularization weight anchoring L near I')
     parser.add_argument('--prec_warmup', type=int, default=2, help='warmup epochs before enabling Mahalanobis term')
