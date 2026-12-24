@@ -96,27 +96,27 @@ G:\My Drive\TS_Research\
 
 ### Luồng 6 bước cho mỗi ý tưởng
 ```text
-1. Bạn nhắn ý tưởng cho AI (máy local)
+1. Bạn nêu ý tưởng ban đầu cho AI (máy local)
    ↓
-2. AI phân tích lý thuyết, phản biện thẳng điểm yếu/rủi ro & đề xuất bản chốt → hỏi bạn xác nhận
+2. Hai bên brainstorm cùng nhau (AI làm rõ công thức, nêu vài lưu ý/rủi ro cần để ý & gợi ý cải tiến — không bác bỏ sớm)
    ↓
-3. Sau khi bạn chốt, AI tự tạo nhánh idea/<ten> → code model + config YAML → chạy smoke_test.py đến khi PASS
+3. AI lập file kế hoạch gọn (implementation_plan.md) → bạn comment sửa qua lại cho đến khi 2 bên chốt
    ↓
-4. Bạn copy 3 lệnh Git (add / commit / push) AI đưa để đẩy nhánh lên GitHub
+4. Sau khi bạn duyệt, AI tự tạo nhánh idea/<ten> → code model + config YAML → chạy smoke_test.py đến khi PASS
    ↓
-5. Trên Colab (notebooks/colab_runner.ipynb), sửa đúng 2 dòng BRANCH & CONFIG_PATH rồi chạy
+5. Bạn copy 3 lệnh Git (add / commit / push) AI đưa để đẩy nhánh lên GitHub
    ↓
-6. Xem biểu đồ W&B + so sánh MSE/MAE trong G:\My Drive\TS_Research\results\experiments.csv
+6. Chạy GPU trên Colab (notebooks/colab_runner.ipynb) → xem W&B & so sánh MSE/MAE trong G:\My Drive\TS_Research\results\experiments.csv
 ```
 
-> **Mẹo bỏ qua thảo luận**: Nếu bạn đã chốt sẵn thiết kế và muốn AI bắt tay vào làm ngay, chỉ cần thêm câu `"khỏi phân tích, code luôn"`.
+> **Mẹo bỏ qua thảo luận**: Nếu bạn đã chốt sẵn thiết kế và muốn AI bắt tay vào làm ngay, chỉ cần thêm câu `"khỏi bàn, code luôn"`.
 
 > **Lưu ý quan trọng**: `CONFIG_PATH` trên Colab **luôn dùng dấu gạch xuôi `/`** (ví dụ `"configs/ideas/freq-mlp.yaml"`), **không dùng `\`** kiểu Windows (vì `\t` sẽ bị Python hiểu thành ký tự Tab gây lỗi không tìm thấy file).
 
 ### 4 mẫu câu chat copy-paste dùng ngay
 
-1. **Thử 1 ý tưởng mới hoàn toàn** *(AI phân tích & phản biện trước → bạn chốt mới tạo nhánh tách từ `main` và code)*:
-   > *"Tôi có ý tưởng: kết hợp RevIN + phân rã trend/seasonal + nhánh FFT trước lớp Linear trên ETTh1. Phân tích giúp tôi xem có ổn về lý thuyết không rồi hẵng code."*
+1. **Thử 1 ý tưởng mới hoàn toàn** *(AI brainstorm cùng bạn → lập file kế hoạch để bạn comment duyệt → mới tạo nhánh và code)*:
+   > *"Tôi đang nảy ra ý tưởng: kết hợp RevIN + phân rã trend/seasonal + nhánh FFT trước lớp Linear trên ETTh1. Brainstorm cùng tôi xem cần lưu ý gì rồi lập file kế hoạch để tôi duyệt trước khi code nhé."*
 
 2. **Chỉnh sửa / cải tiến ý tưởng đang làm** *(AI sửa tiếp trên cùng nhánh `idea/...`)*:
    > *"Trên nhánh hiện tại, thêm dropout 0.2 vào nhánh seasonal và đổi `learning_rate` lên 0.0005, smoke test lại giúp tôi."*
