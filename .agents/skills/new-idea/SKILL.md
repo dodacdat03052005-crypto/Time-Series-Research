@@ -1,12 +1,18 @@
 ---
 name: new-idea
 description: >-
-  Use this skill when the user wants to implement, prototype, or test a new time series forecasting model or idea in this repository. Guides branching, coding with the template, config creation, local smoke testing, and giving clear Git/Colab handoff commands.
+  Use this skill when the user wants to evaluate, discuss, prototype, or test a new time series forecasting model or idea in this repository. Guides theoretical critique & approval before coding, branching, coding with the template, config creation, local smoke testing, and clear Git/Colab handoff commands.
 ---
 
 # New Idea Workflow
 
 Follow these steps strictly in order:
+
+## 0. Analyze, Critique & Confirm (Mandatory Gate — Do NOT Code Yet)
+1. Restate the core hypothesis concisely (equations/tensor flow, inductive bias, and complexity).
+2. Critique honestly: theoretical weaknesses, edge cases (non-stationarity, distribution shift, channel mixing vs. independence, overfitting on small ETT datasets), and overlap with existing baselines (`DLinear`, `PatchTST`, `iTransformer`, etc.).
+3. Propose a concrete spec (1–2 suggested refinements if helpful, `<ModelName>`, `idea/<slug>`, sanity-check dataset/horizon, and baseline to beat).
+4. Ask the user whether to **proceed to implementation**, **refine the design**, or **drop the idea**. Do **NOT** run `git checkout -b` or create files until confirmed (unless the user explicitly instructed to skip discussion and code immediately).
 
 ## 1. Check Git State & Create Branch
 1. Run `git status -sb` and `git branch --show-current`.
@@ -65,6 +71,7 @@ Return concise, copy-pasteable commands:
 
 ## Iterating on an Existing Idea Branch
 When the user is already on `idea/<short-slug>` and asks to refine the same idea:
+- Minor bugfixes/hyperparameter tweaks proceed directly on the current branch; major architectural/theoretical pivots should still go through a quick critique + confirmation first.
 1. Stay on the same branch (do not branch again unless requested).
 2. Edit code/config → re-run `tools\smoke_test.py` and `--dry_run` until `PASS`.
 3. Provide `git add ...`, `git commit -m "..."`, `git push`, and remind the user to re-run the setup cell (pulls latest commit) and training cell on Colab.

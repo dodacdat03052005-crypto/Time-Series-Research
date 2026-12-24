@@ -4,20 +4,28 @@ This repository is a lean **Long-Term Time Series Forecasting** framework derive
 
 ## Default Automatic Workflow (Applies in Every New Chat)
 This file is auto-loaded in every conversation opened in this workspace. Whenever the user proposes a new forecasting model, architectural tweak, loss function, or experiment (even if they do **NOT** mention any skill name), follow this pipeline automatically:
-1. **Stay lean — never waste tokens or local disk**:
+1. **Idea Analysis, Critique & Approval Gate (MANDATORY for new ideas — STOP before coding)**:
+   - When the user proposes a new model, architecture tweak, loss function, or hypothesis, do **NOT** create a branch or write code yet.
+   - First discuss and critique the idea directly and honestly:
+     - **Theory & Math**: formulate the inductive bias, key equations/tensor flow, and complexity; check stationarity, scale/gradient stability, and channel/temporal assumptions.
+     - **Critical Review (Phản biện)**: call out flaws, edge cases (overfitting on small ETT splits, distribution shift, aliasing/phase issues, leakage), and overlap/differences vs. baselines (`DLinear`, `PatchTST`, `iTransformer`, etc.).
+     - **Sharpened Proposal & Test Plan**: suggest 1–2 concrete refinements if helpful, specify the proposed `<ModelName>`, `idea/<slug>`, target dataset/horizon for fast sanity check, and baseline to beat.
+   - **Approval Gate**: ask the user whether to **proceed to code**, **refine further**, or **drop the idea** — and wait for confirmation before branching/coding.
+   - **Escape hatch**: skip this gate only if the user explicitly says to skip discussion and implement immediately (e.g., "khỏi phân tích, code luôn"), or for minor bugfixes/hyperparameter tweaks on an already-approved `idea/*` branch.
+2. **Stay lean — never waste tokens or local disk**:
    - Do **NOT** scan the entire repo (use the Repository Map below).
    - Do **NOT** download datasets locally or rewrite training/data pipelines. The local machine is strictly for editing code, running `tools/smoke_test.py`, and inspecting `G:\My Drive\TS_Research\results\experiments.csv` via `tools/compare_results.py`.
-2. **Branch isolation**:
+3. **Branch isolation**:
    - Check `git status -sb` and `git branch --show-current`.
    - For a **new idea**, ensure a clean tree on `main` and create `idea/<short-slug>` (`git checkout main; git checkout -b idea/<short-slug>`). Never commit experimental models directly to `main`.
    - **Follow-up iteration rule**: if the user is already on an `idea/<slug>` branch and asks to tweak/debug/improve that same idea, stay on the current branch (do not create a new branch unless they ask for a separate idea).
-3. **Code only in the Editable Zone**:
+4. **Code only in the Editable Zone**:
    - Write models in `models/<ModelName>.py` (auto-loaded via `LazyModelDict`, no need to edit `exp/exp_basic.py`), shared blocks in `layers/`, and configs in `configs/ideas/<slug>.yaml`.
    - Strictly do **NOT** touch `data_provider/` or `utils/metrics.py`.
-4. **Mandatory local verification**:
+5. **Mandatory local verification**:
    - Run `.venv\Scripts\python.exe tools\smoke_test.py --model <ModelName>` (plus at least one alternate shape if dependent on `seq_len`/`pred_len`/`enc_in`) until it prints `PASS`.
    - Run `.venv\Scripts\python.exe tools\run_config.py --config configs/ideas/<slug>.yaml --dry_run` to confirm valid CLI flags.
-5. **Exact User Handoff Block**:
+6. **Exact User Handoff Block**:
    - Always finish by giving the user:
      - Exact copy-paste Git commands (`git add ...`, `git commit -m "..."`, `git push -u origin idea/<slug>` — or `git push` when iterating on an existing branch).
      - Exact 2 lines to paste into Colab Config cell of `notebooks/colab_runner.ipynb` (`REPO_URL` is already prefilled):
