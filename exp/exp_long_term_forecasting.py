@@ -121,6 +121,11 @@ class Exp_Long_Term_Forecast(Exp_Basic):
 
         use_amp_cuda = bool(self.args.use_amp and self.device.type == 'cuda')
         scaler = _create_grad_scaler() if use_amp_cuda else None
+        base_model = self.model.module if isinstance(self.model, nn.DataParallel) else self.model
+        use_banded_prec_loss = (
+            getattr(self.args, 'loss', 'MSE') == 'banded_precision'
+            and hasattr(base_model, 'compute_loss')
+        )
 
         for epoch in range(self.args.train_epochs):
             iter_count = 0
@@ -144,7 +149,10 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     f_dim = -1 if self.args.features == 'MS' else 0
                     outputs = outputs[:, -self.args.pred_len:, f_dim:]
                     batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
-                    loss = criterion(outputs, batch_y)
+                    if use_banded_prec_loss:
+                        loss = base_model.compute_loss(outputs, batch_y, epoch=epoch, f_dim=f_dim)
+                    else:
+                        loss = criterion(outputs, batch_y)
                     train_loss.append(loss.item())
 
                 if (i + 1) % 100 == 0:

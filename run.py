@@ -107,6 +107,10 @@ if __name__ == '__main__':
     parser.add_argument('--learning_rate', type=float, default=0.0001, help='optimizer learning rate')
     parser.add_argument('--des', type=str, default='test', help='experiment description')
     parser.add_argument('--loss', type=str, default='MSE', help='loss function')
+    parser.add_argument('--prec_band_k', type=int, default=2, help='banded precision off-diagonal width K')
+    parser.add_argument('--prec_lambda', type=float, default=0.2, help='weight for decoupled Mahalanobis term')
+    parser.add_argument('--prec_gamma', type=float, default=0.5, help='regularization weight anchoring L near I')
+    parser.add_argument('--prec_warmup', type=int, default=2, help='warmup epochs before enabling Mahalanobis term')
     parser.add_argument('--lradj', type=str, default='type1', help='adjust learning rate schedule')
     parser.add_argument('--use_amp', action='store_true', default=False,
                         help='use automatic mixed precision training on CUDA')
