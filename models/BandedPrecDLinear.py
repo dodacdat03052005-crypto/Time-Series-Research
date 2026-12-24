@@ -42,6 +42,7 @@ class Model(nn.Module):
                 (1 / self.seq_len) * torch.ones([self.pred_len, self.seq_len])
             )
 
+        self.prec_mode = str(getattr(configs, 'prec_mode', 'pure_nll'))
         self.prec_band_k = int(getattr(configs, 'prec_band_k', 2))
         self.prec_lambda = float(getattr(configs, 'prec_lambda', 0.2))
         self.prec_gamma = float(getattr(configs, 'prec_gamma', 0.5))
@@ -57,6 +58,7 @@ class Model(nn.Module):
             dropout=dropout,
         )
         self._last_prec_params = None
+        self._last_stats = None
 
     def encoder(self, x):
         seasonal_init, trend_init = self.decompsition(x)
@@ -102,7 +104,7 @@ class Model(nn.Module):
         self._last_prec_params = None
         diag = diag[:, -self.pred_len:, f_dim:]
         off = off[:, -self.pred_len:, f_dim:, :]
-        return compute_banded_precision_loss(
+        loss, stats = compute_banded_precision_loss(
             outputs,
             batch_y,
             diag,
@@ -111,4 +113,7 @@ class Model(nn.Module):
             prec_lambda=self.prec_lambda,
             prec_gamma=self.prec_gamma,
             prec_warmup=self.prec_warmup,
+            prec_mode=self.prec_mode,
         )
+        self._last_stats = stats
+        return loss

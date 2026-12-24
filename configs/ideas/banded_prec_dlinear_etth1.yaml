@@ -18,6 +18,7 @@ e_layers: 2
 d_layers: 1
 factor: 3
 loss: banded_precision
+prec_mode: decoupled
 prec_band_k: 2
 prec_lambda: 0.2
 prec_gamma: 0.5

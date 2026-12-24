@@ -107,6 +107,9 @@ if __name__ == '__main__':
     parser.add_argument('--learning_rate', type=float, default=0.0001, help='optimizer learning rate')
     parser.add_argument('--des', type=str, default='test', help='experiment description')
     parser.add_argument('--loss', type=str, default='MSE', help='loss function')
+    parser.add_argument('--prec_mode', type=str, default='pure_nll',
+                        choices=['pure_nll', 'mse_nll', 'decoupled'],
+                        help='banded precision loss mode: pure_nll, mse_nll, or decoupled')
     parser.add_argument('--prec_band_k', type=int, default=2, help='banded precision off-diagonal width K')
     parser.add_argument('--prec_lambda', type=float, default=0.2, help='weight for decoupled Mahalanobis term')
     parser.add_argument('--prec_gamma', type=float, default=0.5, help='regularization weight anchoring L near I')

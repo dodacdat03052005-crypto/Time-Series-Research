@@ -130,6 +130,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         for epoch in range(self.args.train_epochs):
             iter_count = 0
             train_loss = []
+            prec_stats = []
 
             self.model.train()
             epoch_time = time.time()
@@ -151,6 +152,8 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     batch_y = batch_y[:, -self.args.pred_len:, f_dim:].to(self.device)
                     if use_banded_prec_loss:
                         loss = base_model.compute_loss(outputs, batch_y, epoch=epoch, f_dim=f_dim)
+                        if getattr(base_model, '_last_stats', None) is not None:
+                            prec_stats.append(base_model._last_stats)
                     else:
                         loss = criterion(outputs, batch_y)
                     train_loss.append(loss.item())
@@ -180,6 +183,19 @@ class Exp_Long_Term_Forecast(Exp_Basic):
             current_lr = model_optim.param_groups[0]['lr']
             print("Epoch: {0}, Steps: {1} | Train Loss: {2:.7f} Vali Loss: {3:.7f} Test Loss: {4:.7f}".format(
                 epoch + 1, train_steps, train_loss, vali_loss, test_loss))
+            if prec_stats:
+                diag_train_mse = float(np.mean([s['train_mse'] for s in prec_stats]))
+                diag_nll = float(np.mean([s['nll'] for s in prec_stats]))
+                diag_min = float(np.min([s['diag_min'] for s in prec_stats]))
+                diag_mean = float(np.mean([s['diag_mean'] for s in prec_stats]))
+                diag_max = float(np.max([s['diag_max'] for s in prec_stats]))
+                off_mean = float(np.mean([s['off_mean'] for s in prec_stats]))
+                off_abs = float(np.mean([s['off_abs'] for s in prec_stats]))
+                print(
+                    "  [PrecDiag] train_mse: {:.6f} | nll: {:.6f} | diag(min/mean/max): {:.3f}/{:.3f}/{:.3f} | off(mean/abs): {:+.4f}/{:.4f}".format(
+                        diag_train_mse, diag_nll, diag_min, diag_mean, diag_max, off_mean, off_abs
+                    )
+                )
             if self.logger is not None:
                 self.logger.log_epoch(epoch + 1, train_loss, vali_loss, test_loss, current_lr, epoch_duration)
 

@@ -98,33 +98,63 @@ def compute_banded_precision_loss(
     prec_gamma=0.5,
     prec_warmup=2,
     min_diag=1e-3,
+    prec_mode='pure_nll',
 ):
-    """Decoupled stop-gradient dual-branch loss in FP32 for AMP safety."""
+    """Compute banded precision loss in FP32 and return (loss, stats).
+
+    Modes:
+        - 'pure_nll':  Gaussian MLE only (no detach, no MSE anchor, no reg, no warmup)
+        - 'mse_nll':   Plain MSE + Gaussian NLL (no detach, no reg, no warmup)
+        - 'decoupled': Original dual-branch stop-gradient loss with identity anchor & warmup
+    """
     y_hat_f = y_hat.float()
     y_true_f = y_true.float()
     diag_f = diag.float()
     off_f = off.float()
 
     e = y_true_f - y_hat_f
-    e_sg = e.detach()
     diag_safe = diag_f.clamp(min=min_diag)
-    diag_sg = diag_safe.detach()
-    off_sg = off_f.detach()
-
-    # Mean branch (updates forecasting backbone only)
     loss_mse = (e ** 2).mean()
-    eff_lambda = 0.0 if epoch < int(prec_warmup) else float(prec_lambda)
-    if eff_lambda > 0.0:
-        z_mean = apply_banded_LT(e, diag_sg, off_sg)
-        loss_mean = loss_mse + eff_lambda * (z_mean ** 2).mean()
+
+    if prec_mode == 'pure_nll':
+        z = apply_banded_LT(e, diag_safe, off_f)
+        loss_nll = (0.5 * (z ** 2) - torch.log(diag_safe)).mean()
+        loss = loss_nll
+    elif prec_mode == 'mse_nll':
+        z = apply_banded_LT(e, diag_safe, off_f)
+        loss_nll = (0.5 * (z ** 2) - torch.log(diag_safe)).mean()
+        loss = loss_mse + loss_nll
+    elif prec_mode == 'decoupled':
+        e_sg = e.detach()
+        diag_sg = diag_safe.detach()
+        off_sg = off_f.detach()
+
+        eff_lambda = 0.0 if epoch < int(prec_warmup) else float(prec_lambda)
+        if eff_lambda > 0.0:
+            z_mean = apply_banded_LT(e, diag_sg, off_sg)
+            loss_mean = loss_mse + eff_lambda * (z_mean ** 2).mean()
+        else:
+            loss_mean = loss_mse
+
+        z_prec = apply_banded_LT(e_sg, diag_safe, off_f)
+        loss_nll = (0.5 * (z_prec ** 2) - torch.log(diag_safe)).mean()
+        reg_diag = ((diag_safe - 1.0) ** 2).mean()
+        reg_off = (off_f ** 2).mean() if off_f.size(-1) > 0 else e.new_tensor(0.0)
+        loss_prec = loss_nll + float(prec_gamma) * (reg_diag + reg_off)
+
+        loss = loss_mean + loss_prec
     else:
-        loss_mean = loss_mse
+        raise ValueError(
+            f"Unsupported prec_mode='{prec_mode}'. Expected one of: pure_nll, mse_nll, decoupled."
+        )
 
-    # Precision branch (updates L_phi only, anchored near identity I)
-    z_prec = apply_banded_LT(e_sg, diag_safe, off_f)
-    loss_nll = (0.5 * (z_prec ** 2) - torch.log(diag_safe)).mean()
-    reg_diag = ((diag_safe - 1.0) ** 2).mean()
-    reg_off = (off_f ** 2).mean() if off_f.size(-1) > 0 else e.new_tensor(0.0)
-    loss_prec = loss_nll + float(prec_gamma) * (reg_diag + reg_off)
-
-    return loss_mean + loss_prec
+    stats = {
+        'train_mse': float(loss_mse.detach().item()),
+        'nll': float(loss_nll.detach().item()),
+        'diag_min': float(diag_safe.detach().min().item()),
+        'diag_mean': float(diag_safe.detach().mean().item()),
+        'diag_max': float(diag_safe.detach().max().item()),
+        'off_mean': float(off_f.detach().mean().item()) if off_f.size(-1) > 0 else 0.0,
+        'off_abs': float(off_f.detach().abs().mean().item()) if off_f.size(-1) > 0 else 0.0,
+    }
+    return loss, stats
