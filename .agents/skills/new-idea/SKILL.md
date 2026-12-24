@@ -52,6 +52,19 @@ Return concise, copy-pasteable commands:
    git commit -m "feat(<slug>): add <ModelName> prototype"
    git push -u origin idea/<short-slug>
    ```
-2. Exact values to paste into Cell 1 of `notebooks/colab_runner.ipynb`:
-   - `BRANCH = "idea/<short-slug>"`
-   - `CONFIG_PATH = "configs/ideas/<slug>.yaml"`
+2. Exact 2 lines to paste into the Config cell of `notebooks/colab_runner.ipynb` (`REPO_URL` is already configured):
+   ```python
+   BRANCH = "idea/<short-slug>"
+   CONFIG_PATH = "configs/ideas/<slug>.yaml"
+   ```
+   Always use forward slashes `/` in `CONFIG_PATH` (never Windows backslashes `\`, which escape characters like `\t` on Colab Linux).
+3. Command to compare results on Drive after Colab finishes:
+   ```powershell
+   .venv\Scripts\python.exe tools\compare_results.py --csv "G:\My Drive\TS_Research\results\experiments.csv"
+   ```
+
+## Iterating on an Existing Idea Branch
+When the user is already on `idea/<short-slug>` and asks to refine the same idea:
+1. Stay on the same branch (do not branch again unless requested).
+2. Edit code/config → re-run `tools\smoke_test.py` and `--dry_run` until `PASS`.
+3. Provide `git add ...`, `git commit -m "..."`, `git push`, and remind the user to re-run the setup cell (pulls latest commit) and training cell on Colab.

@@ -90,43 +90,56 @@ G:\My Drive\TS_Research\
 
 ---
 
-## Phần 2 — Quy trình thử nghiệm ý tưởng mới hàng ngày
+## Phần 2 — Luồng làm việc chuẩn & Mẫu câu chat với AI
 
-### Bước A: Bảo AI code ý tưởng (trên máy local)
-Chỉ cần nhắn trong chat với Antigravity, ví dụ:
-> *"Dùng skill `new-idea`, tạo nhánh mới `idea/revIN-freq` và code model `FreqMLP` kết hợp FFT + Linear, tạo config trên ETTh1 và chạy smoke test."*
+> File **`AGENTS.md`** ở thư mục gốc luôn được Antigravity **tự động nạp trong mọi cuộc trò chuyện mới**. Bạn **không cần** nhắc lại quy trình hay nhớ tên skill — chỉ cần nhắn ý tưởng bình thường, AI sẽ tự làm đúng luồng.
 
-AI sẽ tự:
-1. Tạo nhánh `idea/<ten-y-tuong>` tách từ `main` (giữ `main` luôn sạch).
-2. Viết model vào `models/<TenModel>.py` (không chạm `data_provider/` hay `utils/metrics.py`).
-3. Tạo file config `configs/ideas/<ten-y-tuong>.yaml`.
-4. Chạy `tools/smoke_test.py` trên CPU máy local cho đến khi báo **`PASS`**.
-
-### Bước B: Đẩy nhánh ý tưởng lên GitHub
-Chạy 3 lệnh mà AI đưa cho bạn, ví dụ:
-```powershell
-git add .
-git commit -m "feat: add FreqMLP idea"
-git push -u origin HEAD
+### Luồng 5 bước cho mỗi ý tưởng
+```text
+1. Bạn nhắn ý tưởng cho AI (máy local)
+   ↓
+2. AI tự tạo nhánh idea/<ten> → code model + config YAML → chạy smoke_test.py đến khi PASS
+   ↓
+3. Bạn copy 3 lệnh Git (add / commit / push) AI đưa để đẩy nhánh lên GitHub
+   ↓
+4. Trên Colab (notebooks/colab_runner.ipynb), sửa đúng 2 dòng BRANCH & CONFIG_PATH rồi chạy
+   ↓
+5. Xem biểu đồ W&B + so sánh MSE/MAE trong G:\My Drive\TS_Research\results\experiments.csv
 ```
 
-### Bước C: Chạy trên Colab
-Mở `notebooks/colab_runner.ipynb`, chỉ sửa **2 dòng** trong Cell 1:
-```python
-BRANCH = "idea/revIN-freq"
-CONFIG_PATH = "configs/ideas/revin-freq.yaml"
-```
-Rồi bấm chạy lại Cell 1 → Cell 4. (Khi bạn sửa code và `git push` lại cùng nhánh, chạy lại Cell 2 sẽ tự tải commit mới nhất!)
+> **Lưu ý quan trọng**: `CONFIG_PATH` trên Colab **luôn dùng dấu gạch xuôi `/`** (ví dụ `"configs/ideas/freq-mlp.yaml"`), **không dùng `\`** kiểu Windows (vì `\t` sẽ bị Python hiểu thành ký tự Tab gây lỗi không tìm thấy file).
 
-### Bước D: So sánh kết quả với baseline
-Trên Colab (Cell 5):
-```bash
-python tools/compare_results.py --data ETTh1 --pred_len 96
-```
-Hoặc ngay trên máy tính (đọc thẳng từ Drive Desktop):
-```powershell
-.venv\Scripts\python.exe tools\compare_results.py --csv "G:\My Drive\TS_Research\results\experiments.csv" --data ETTh1 --pred_len 96
-```
+### 4 mẫu câu chat copy-paste dùng ngay
+
+1. **Thử 1 ý tưởng mới hoàn toàn** *(AI tự tạo nhánh mới tách từ `main`)*:
+   > *"Thử ý tưởng mới: kết hợp RevIN + phân rã trend/seasonal + nhánh FFT trước lớp Linear, đặt tên model là `FreqDLinear`. Tạo config trên ETTh1 (pred_len 96) để test nhanh trước rồi smoke test giúp tôi."*
+
+2. **Chỉnh sửa / cải tiến ý tưởng đang làm** *(AI sửa tiếp trên cùng nhánh `idea/...`)*:
+   > *"Trên nhánh hiện tại, thêm dropout 0.2 vào nhánh seasonal và đổi `learning_rate` lên 0.0005, smoke test lại giúp tôi."*
+
+3. **Tạo config chạy baseline đối chiếu trên dataset khác**:
+   > *"Tạo config baseline cho `PatchTST` và `iTransformer` trên tập `Weather` (4 mức `pred_lens: [96, 192, 336, 720]`) rồi dry-run kiểm tra giúp tôi."*
+
+4. **Đọc & phân tích kết quả thí nghiệm**:
+   > *"Đọc `G:\My Drive\TS_Research\results\experiments.csv`, so sánh model trên nhánh `idea/freq-dlinear` với các baseline trên `ETTh1`, chỉ ra điểm mạnh/yếu và gợi ý bước cải tiến tiếp theo."*
+
+### Thao tác sau khi AI giao code
+1. Đẩy nhánh mới lên GitHub (lệnh AI đưa sẵn):
+   ```powershell
+   git add models/<TenModel>.py configs/ideas/<slug>.yaml
+   git commit -m "feat(<slug>): add <TenModel> prototype"
+   git push -u origin idea/<slug>
+   ```
+   *(Khi sửa tiếp cùng nhánh: chỉ cần `git add .`, `git commit -m "..."`, `git push` → trên Colab chạy lại cell setup để kéo commit mới nhất rồi chạy cell train.)*
+2. Sửa đúng 2 dòng ở cell đầu `notebooks/colab_runner.ipynb` (`REPO_URL` đã điền sẵn):
+   ```python
+   BRANCH = "idea/<slug>"
+   CONFIG_PATH = "configs/ideas/<slug>.yaml"
+   ```
+3. So sánh kết quả sau khi train xong:
+   ```powershell
+   .venv\Scripts\python.exe tools\compare_results.py --csv "G:\My Drive\TS_Research\results\experiments.csv" --data ETTh1 --pred_len 96
+   ```
 
 ---
 

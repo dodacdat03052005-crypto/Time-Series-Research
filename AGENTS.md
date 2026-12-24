@@ -2,6 +2,31 @@
 
 This repository is a lean **Long-Term Time Series Forecasting** framework derived from `thuml/Time-Series-Library` (TSLib), optimized for fast idea iteration across **Local (CPU smoke test) → GitHub (`idea/*` branches) → Google Colab (GPU) → Google Drive (5TB data/results/checkpoints) + Weights & Biases (W&B)**.
 
+## Default Automatic Workflow (Applies in Every New Chat)
+This file is auto-loaded in every conversation opened in this workspace. Whenever the user proposes a new forecasting model, architectural tweak, loss function, or experiment (even if they do **NOT** mention any skill name), follow this pipeline automatically:
+1. **Stay lean — never waste tokens or local disk**:
+   - Do **NOT** scan the entire repo (use the Repository Map below).
+   - Do **NOT** download datasets locally or rewrite training/data pipelines. The local machine is strictly for editing code, running `tools/smoke_test.py`, and inspecting `G:\My Drive\TS_Research\results\experiments.csv` via `tools/compare_results.py`.
+2. **Branch isolation**:
+   - Check `git status -sb` and `git branch --show-current`.
+   - For a **new idea**, ensure a clean tree on `main` and create `idea/<short-slug>` (`git checkout main; git checkout -b idea/<short-slug>`). Never commit experimental models directly to `main`.
+   - **Follow-up iteration rule**: if the user is already on an `idea/<slug>` branch and asks to tweak/debug/improve that same idea, stay on the current branch (do not create a new branch unless they ask for a separate idea).
+3. **Code only in the Editable Zone**:
+   - Write models in `models/<ModelName>.py` (auto-loaded via `LazyModelDict`, no need to edit `exp/exp_basic.py`), shared blocks in `layers/`, and configs in `configs/ideas/<slug>.yaml`.
+   - Strictly do **NOT** touch `data_provider/` or `utils/metrics.py`.
+4. **Mandatory local verification**:
+   - Run `.venv\Scripts\python.exe tools\smoke_test.py --model <ModelName>` (plus at least one alternate shape if dependent on `seq_len`/`pred_len`/`enc_in`) until it prints `PASS`.
+   - Run `.venv\Scripts\python.exe tools\run_config.py --config configs/ideas/<slug>.yaml --dry_run` to confirm valid CLI flags.
+5. **Exact User Handoff Block**:
+   - Always finish by giving the user:
+     - Exact copy-paste Git commands (`git add ...`, `git commit -m "..."`, `git push -u origin idea/<slug>` — or `git push` when iterating on an existing branch).
+     - Exact 2 lines to paste into Colab Config cell of `notebooks/colab_runner.ipynb` (`REPO_URL` is already prefilled):
+       - `BRANCH = "idea/<slug>"`
+       - `CONFIG_PATH = "configs/ideas/<slug>.yaml"` *(ALWAYS forward slashes `/`, NEVER Windows backslashes `\`, because `\t` becomes a tab in Python and Colab runs Linux).*
+     - When iterating on the same branch, remind them to re-run the setup cell and training cell on Colab so it pulls the latest commit.
+     - Exact command to compare results afterward:
+       `.venv\Scripts\python.exe tools\compare_results.py --csv "G:\My Drive\TS_Research\results\experiments.csv"`
+
 ## Repository Map (Do NOT scan the whole repo)
 
 | Path | Purpose |
